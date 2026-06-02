@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>귀거래사 — 현대적 재해석</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: #1a1a2e;
+      color: #f0ece4;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    #app {
+      min-height: 100vh;
+      position: relative;
+    }
+
+    .screen { display: none; width: 100%; min-height: 100vh; position: relative; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* ===== SCREEN 1 ===== */
+    #screen1 { flex-direction: row; }
+
+    .panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem 1.5rem 7rem;
+      position: relative;
+    }
+    .panel-city {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+    }
+    .panel-home {
+      background: linear-gradient(135deg, #3d2b1f 0%, #7b4f2e 60%, #c8956c 100%);
+    }
+    .panel-divider {
+      width: 2px;
+      background: linear-gradient(to bottom, transparent, #f0ece4, transparent);
+      opacity: 0.4;
+      align-self: stretch;
+      flex: none;
+    }
+
+    .panel-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.15rem;
+      opacity: 0.6;
+      margin-bottom: 0.5rem;
+    }
+    .panel-icon {
+      font-size: 2.8rem;
+      margin-bottom: 0.75rem;
+      opacity: 0.85;
+    }
+
+    .hanja-text {
+      font-family: 'Noto Serif KR', serif;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: 1.15rem;
+      line-height: 2;
+      letter-spacing: 0.3rem;
+      color: #f0ece4;
+      margin: 0.75rem auto;
+      cursor: pointer;
+      border: 1px solid rgba(240,236,228,0.3);
+      padding: 1rem 0.5rem;
+      border-radius: 4px;
+      transition: border-color 0.3s;
+      max-height: 220px;
+      overflow: hidden;
+    }
+    .hanja-text:hover { border-color: rgba(240,236,228,0.8); }
+    .hanja-text.reading { border-color: #f0b429; }
+
+    .tts-hint {
+      font-size: 0.68rem;
+      opacity: 0.45;
+      margin-top: 0.3rem;
+      text-align: center;
+    }
+
+    .toggle-btn {
+      margin-top: 0.85rem;
+      padding: 0.45rem 1.1rem;
+      border: 1px solid rgba(240,236,228,0.6);
+      background: transparent;
+      color: #f0ece4;
+      border-radius: 20px;
+      cursor: pointer;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 0.78rem;
+      transition: all 0.2s;
+    }
+    .toggle-btn:hover { background: rgba(240,236,228,0.15); }
+
+    .modern-text {
+      font-size: 0.82rem;
+      line-height: 1.9;
+      color: #f0ece4;
+      background: rgba(0,0,0,0.4);
+      padding: 0.9rem 1rem;
+      border-radius: 8px;
+      margin-top: 0.7rem;
+      display: none;
+      text-align: center;
+      max-width: 220px;
+    }
+    .modern-text.show { display: block; }
+
+    /* ===== PROGRESS BAR ===== */
+    .progress-section {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 0.9rem 2rem 1.2rem;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+    }
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.45rem;
+      font-size: 0.8rem;
+      opacity: 0.85;
+    }
+    .progress-bar-wrap {
+      height: 10px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(to right, #444, #f0b429);
+      border-radius: 5px;
+      transition: width 0.25s;
+    }
+    .progress-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 0.55rem;
+    }
+    .ctrl-btn {
+      padding: 0.3rem 1rem;
+      border: 1px solid rgba(240,236,228,0.4);
+      background: transparent;
+      color: #f0ece4;
+      border-radius: 14px;
+      cursor: pointer;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 0.75rem;
+      transition: all 0.2s;
+    }
+    .ctrl-btn:hover { background: rgba(240,236,228,0.12); }
+    .ctrl-btn.pause-active { border-color: #f0b429; color: #f0b429; }
+    .progress-msg {
+      font-size: 0.7rem;
+      opacity: 0.5;
+      text-align: center;
+      margin-top: 0.35rem;
+      min-height: 1rem;
+    }
+
+    /* ===== SCREEN 2: 퀴즈 ===== */
+    #screen2 {
+      background: #1a1a2e;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+    }
+    .quiz-card {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(240,236,228,0.2);
+      border-radius: 16px;
+      padding: 2.5rem 2rem;
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+    }
+    .quiz-badge {
+      display: inline-block;
+      background: rgba(240,180,41,0.2);
+      color: #f0b429;
+      border-radius: 20px;
+      padding: 0.3rem 1rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.08rem;
+      margin-bottom: 1.5rem;
+    }
+    .quiz-q {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 1.05rem;
+      line-height: 1.85;
+      margin-bottom: 1.75rem;
+      color: #f0ece4;
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      margin-bottom: 1.4rem;
+    }
+    .quiz-opt {
+      padding: 0.72rem 1rem;
+      border: 1px solid rgba(240,236,228,0.25);
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      background: transparent;
+      color: #f0ece4;
+      font-family: 'Noto Sans KR', sans-serif;
+      transition: all 0.2s;
+      text-align: left;
+    }
+    .quiz-opt:hover { background: rgba(240,236,228,0.1); border-color: rgba(240,236,228,0.5); }
+    .quiz-opt.correct { background: rgba(99,210,130,0.2); border-color: #63d282; color: #a8f0bc; }
+    .quiz-opt.wrong { background: rgba(226,75,74,0.2); border-color: #e24b4a; color: #f09595; }
+    .quiz-feedback {
+      font-size: 0.85rem;
+      min-height: 1.4rem;
+      margin-bottom: 0.8rem;
+    }
+    .quiz-feedback.correct { color: #63d282; }
+    .quiz-feedback.wrong { color: #e24b4a; }
+    #quiz-next-btn {
+      padding: 0.65rem 2.2rem;
+      background: #f0b429;
+      border: none;
+      border-radius: 24px;
+      color: #1a1a2e;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: none;
+      transition: opacity 0.2s;
+    }
+    #quiz-next-btn:hover { opacity: 0.85; }
+
+    /* ===== SCREEN 3: 고향 집 ===== */
+    #screen3 {
+      background: linear-gradient(160deg, #3d2b1f 0%, #7b4f2e 50%, #c8956c 100%);
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 3rem 2rem;
+    }
+    .home-scene { font-size: 4rem; margin-bottom: 1.5rem; letter-spacing: 0.5rem; }
+    .home-title {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 2.2rem;
+      margin-bottom: 1rem;
+      color: #fef3e2;
+    }
+    .home-subtitle {
+      font-size: 0.95rem;
+      opacity: 0.85;
+      line-height: 1.95;
+      max-width: 400px;
+      margin: 0 auto 2rem;
+    }
+    .home-quote {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 1.1rem;
+      opacity: 0.92;
+      margin-bottom: 0.5rem;
+      color: #fef3e2;
+    }
+    .home-quote-modern {
+      font-size: 0.82rem;
+      opacity: 0.6;
+      margin-bottom: 2.5rem;
+      line-height: 1.7;
+    }
+    .restart-btn {
+      padding: 0.65rem 2rem;
+      border: 1px solid rgba(254,243,226,0.5);
+      background: transparent;
+      color: #fef3e2;
+      border-radius: 24px;
+      cursor: pointer;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .restart-btn:hover { background: rgba(254,243,226,0.15); }
+
+    /* ===== BGM 버튼 ===== */
+    .bgm-btn {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #f0ece4;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      transition: background 0.2s;
+    }
+    .bgm-btn:hover { background: rgba(0,0,0,0.6); }
+  </style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- BGM 버튼 (모든 화면 공통) -->
+  <button class="bgm-btn" id="bgm-btn" title="BGM 켜기/끄기">♪</button>
+
+  <!-- bgm.mp3 파일을 이 HTML과 같은 폴더에 두면 자동 재생됩니다 -->
+  <audio id="bgm-audio" loop>
+    <source src="bgm.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- ===== SCREEN 1: 좌우 분할 ===== -->
+  <div id="screen1" class="screen active">
+
+    <div class="panel panel-city">
+      <p class="panel-label">심위형역 心爲形役</p>
+      <p class="panel-icon">🌆</p>
+      <div class="hanja-text" id="hanja-city"
+           onclick="speakHanja(this, '심위형역. 마음이 몸의 노예가 되어. 돌아가지 않고 무엇을 하리오.')"
+           title="클릭하면 낭독합니다">
+        心為形役<br>胡不歸<br>去來兮
+      </div>
+      <p class="tts-hint">↑ 클릭하면 낭독</p>
+      <button class="toggle-btn" onclick="toggleModern('city')">현대 해석 보기</button>
+      <div class="modern-text" id="modern-city">
+        마음이 몸의 노예가 되어<br>
+        하고 싶지 않은 일을 견디는 것—<br>
+        그게 바로 <strong>번아웃</strong>이야.<br><br>
+        "아, 왜 아직도 돌아가지 않는가"<br>
+        지금 당장 탈주할 때가 됐어.
+      </div>
+    </div>
+
+    <div class="panel-divider"></div>
+
+    <div class="panel panel-home">
+      <p class="panel-label">전원 田園</p>
+      <p class="panel-icon">🏡</p>
+      <div class="hanja-text" id="hanja-home"
+           onclick="speakHanja(this, '전원이 황폐해지려 한다. 어찌 돌아가지 않으리오.')"
+           title="클릭하면 낭독합니다">
+        田園將蕪<br>胡不歸<br>歸去來兮
+      </div>
+      <p class="tts-hint">↑ 클릭하면 낭독</p>
+      <button class="toggle-btn" onclick="toggleModern('home')">현대 해석 보기</button>
+      <div class="modern-text" id="modern-home">
+        내 몸과 마음의 전원이<br>
+        황폐해지기 전에—<br><br>
+        "돌아가자, 나만의 리듬으로.<br>
+        속도가 아닌 방향을 찾아서."
+      </div>
+    </div>
+
+    <!-- 진행 바 -->
+    <div class="progress-section">
+      <div class="progress-labels">
+        <span>🚇 서울</span>
+        <span id="progress-pct">0%</span>
+        <span>🚂 고향</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div id="progress-fill"></div>
+      </div>
+      <div class="progress-controls">
+        <button class="ctrl-btn" id="pause-btn" onclick="togglePause()">⏸ 일시정지</button>
+        <button class="ctrl-btn" onclick="resetProgress()">↩ 처음으로</button>
+      </div>
+      <p class="progress-msg" id="progress-msg">귀향 여정을 시작하는 중...</p>
+    </div>
+
+  </div>
+
+  <!-- ===== SCREEN 2: 퀴즈 ===== -->
+  <div id="screen2" class="screen">
+    <div class="quiz-card">
+      <div class="quiz-badge">관문 퀴즈 · 인문학적 평행이론</div>
+      <p class="quiz-q">
+        도연명이 말한 <strong>"심위형역(心爲形役)"</strong>은<br>
+        현대 청년의 어떤 상태와 가장 가깝습니까?
+      </p>
+      <div class="quiz-options" id="quiz-opts">
+        <button class="quiz-opt" onclick="checkAnswer(this, false)">① 취업 성공 후 성취감</button>
+        <button class="quiz-opt" onclick="checkAnswer(this, true)">② 번아웃 (Burnout)</button>
+        <button class="quiz-opt" onclick="checkAnswer(this, false)">③ 워라밸이 완벽한 상태</button>
+        <button class="quiz-opt" onclick="checkAnswer(this, false)">④ 자기계발에 몰입하는 상태</button>
+      </div>
+      <p class="quiz-feedback" id="quiz-fb"></p>
+      <button id="quiz-next-btn" onclick="goScreen(3)">고향으로 → 다음 화면</button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 3: 고향 집 ===== -->
+  <div id="screen3" class="screen">
+    <div class="home-scene">🌾🏡🌿</div>
+    <h2 class="home-title">귀거래兮</h2>
+    <p class="home-subtitle">
+      마침내 돌아왔다.<br>
+      스펙이 아닌 나 자신의 삶으로,<br>
+      전원으로, 안식처로.
+    </p>
+    <p class="home-quote">"歸去來兮，田園將蕪胡不歸"</p>
+    <p class="home-quote-modern">돌아가자, 전원이 황폐해지기 전에 어찌 돌아가지 않으리오.</p>
+    <button class="restart-btn" onclick="restart()">↩ 처음부터 다시</button>
+  </div>
+
+</div>
+
+<script>
+  var progressVal = 0;
+  var progressTimer = null;
+  var isPaused = false;
+  var quizAnswered = false;
+  var synth = window.speechSynthesis;
+  var bgmOn = false;
+  var bgmAudio = document.getElementById('bgm-audio');
+
+  var msgs = [
+    '귀향 여정을 시작하는 중...',
+    '서울을 벗어나고 있습니다...',
+    '한강을 지나고 있습니다...',
+    '논밭 냄새가 납니다...',
+    '거의 다 왔습니다...',
+    '관문에 도달했습니다!'
+  ];
+
+  function goScreen(n) {
+    document.querySelectorAll('.screen').forEach(function(s) {
+      s.classList.remove('active');
+    });
+    document.getElementById('screen' + n).classList.add('active');
+    if (n !== 1) clearInterval(progressTimer);
+  }
+
+  function toggleModern(side) {
+    var el = document.getElementById('modern-' + side);
+    el.classList.toggle('show');
+    var btn = el.previousElementSibling.previousElementSibling;
+    btn.textContent = el.classList.contains('show') ? '현대 해석 숨기기' : '현대 해석 보기';
+  }
+
+  function speakHanja(el, text) {
+    if (!synth) return;
+    synth.cancel();
+    el.classList.add('reading');
+    var utt = new SpeechSynthesisUtterance(text);
+    utt.lang = 'ko-KR';
+    utt.rate = 0.75;
+    utt.pitch = 0.85;
+    utt.onend = function() { el.classList.remove('reading'); };
+    synth.speak(utt);
+  }
+
+  function togglePause() {
+    isPaused = !isPaused;
+    var btn = document.getElementById('pause-btn');
+    if (isPaused) {
+      btn.textContent = '▶ 계속 가기';
+      btn.classList.add('pause-active');
+      clearInterval(progressTimer);
+    } else {
+      btn.textContent = '⏸ 일시정지';
+      btn.classList.remove('pause-active');
+      startProgress();
+    }
+  }
+
+  function resetProgress() {
+    clearInterval(progressTimer);
+    isPaused = false;
+    progressVal = 0;
+    document.getElementById('progress-fill').style.width = '0%';
+    document.getElementById('progress-pct').textContent = '0%';
+    document.getElementById('progress-msg').textContent = msgs[0];
+    var btn = document.getElementById('pause-btn');
+    btn.textContent = '⏸ 일시정지';
+    btn.classList.remove('pause-active');
+    startProgress();
+  }
+
+  function startProgress() {
+    clearInterval(progressTimer);
+    progressTimer = setInterval(function() {
+      if (isPaused) return;
+      progressVal += 0.5;
+      if (progressVal > 100) progressVal = 100;
+      document.getElementById('progress-fill').style.width = progressVal + '%';
+      document.getElementById('progress-pct').textContent = Math.round(progressVal) + '%';
+      var idx = Math.min(
+        Math.floor((progressVal / 100) * (msgs.length - 1)),
+        msgs.length - 1
+      );
+      document.getElementById('progress-msg').textContent = msgs[idx];
+      if (progressVal >= 100) {
+        clearInterval(progressTimer);
+        setTimeout(function() { goScreen(2); }, 600);
+      }
+    }, 100);
+  }
+
+  function checkAnswer(btn, isCorrect) {
+    if (quizAnswered) return;
+    quizAnswered = true;
+    document.querySelectorAll('.quiz-opt').forEach(function(o) { o.disabled = true; });
+    var fb = document.getElementById('quiz-fb');
+    if (isCorrect) {
+      btn.classList.add('correct');
+      fb.textContent = '정답입니다! 심위형역은 마음이 형체의 노예가 된 상태 — 현대의 번아웃입니다.';
+      fb.className = 'quiz-feedback correct';
+      document.getElementById('quiz-next-btn').style.display = 'inline-block';
+    } else {
+      btn.classList.add('wrong');
+      fb.textContent = '틀렸습니다. 心爲形役 — 마음이 몸을 위해 소진되는 상태는 무엇일까요?';
+      fb.className = 'quiz-feedback wrong';
+      setTimeout(function() {
+        quizAnswered = false;
+        document.querySelectorAll('.quiz-opt').forEach(function(o) {
+          o.disabled = false;
+          o.classList.remove('wrong', 'correct');
+        });
+        fb.textContent = '';
+      }, 2200);
+    }
+  }
+
+  function restart() {
+    progressVal = 0;
+    quizAnswered = false;
+    isPaused = false;
+    document.getElementById('progress-fill').style.width = '0%';
+    document.getElementById('progress-pct').textContent = '0%';
+    document.getElementById('progress-msg').textContent = msgs[0];
+    document.getElementById('pause-btn').textContent = '⏸ 일시정지';
+    document.getElementById('pause-btn').classList.remove('pause-active');
+    document.getElementById('quiz-fb').textContent = '';
+    document.getElementById('quiz-next-btn').style.display = 'none';
+    document.querySelectorAll('.quiz-opt').forEach(function(o) {
+      o.disabled = false;
+      o.classList.remove('wrong', 'correct');
+    });
+    document.querySelectorAll('.modern-text').forEach(function(m) { m.classList.remove('show'); });
+    document.querySelectorAll('.toggle-btn').forEach(function(b) { b.textContent = '현대 해석 보기'; });
+    goScreen(1);
+    startProgress();
+  }
+
+  // BGM 버튼
+  document.getElementById('bgm-btn').addEventListener('click', function() {
+    bgmOn = !bgmOn;
+    this.textContent = bgmOn ? '🔊' : '♪';
+    this.title = bgmOn ? 'BGM 끄기' : 'BGM 켜기';
+    if (bgmOn) {
+      bgmAudio.play().catch(function() {});
+    } else {
+      bgmAudio.pause();
+    }
+  });
+
+  // 시작
+  startProgress();
+</script>
+
+</body>
+</html>
